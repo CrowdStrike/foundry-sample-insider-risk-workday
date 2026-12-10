@@ -84,12 +84,18 @@ jobs:
           FALCON_AUTH_SECRET: ${{ secrets.FALCON_AUTH_SECRET }}
         run: npx dotenvx run -- npx playwright test --reporter=list
 
-      - name: Upload Test Results
+      # Uploads only failure screenshots. Playwright traces are left out on purpose: a trace records network traffic,
+      # including the Falcon session cookie, so anyone who can download this artifact could reuse the session.
+      # To debug a failing run in your own fork, you can upload traces too: set `trace: 'retain-on-failure'` under
+      # `use` in e2e/playwright.config.ts (defineFoundryConfig({ use: { trace: 'retain-on-failure' } })), and change
+      # `path` below to e2e/test-results/. Keep that artifact private and short-lived, and delete it after use.
+      - name: Upload failure screenshots
         if: always()
         uses: actions/upload-artifact@bbbca2ddaa5d8feaa63e36b76fdaad77386f024f # v7.0.0
         with:
           name: test-results
-          path: e2e/test-results/
+          path: e2e/test-results/**/*.png
+          if-no-files-found: ignore
           retention-days: 30
 
       - name: Cleanup
